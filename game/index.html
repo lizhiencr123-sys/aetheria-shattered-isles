@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AETHERIA — The Shattered Isles</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;overflow:hidden;background:#07131f;font-family:Georgia,'Times New Roman',serif;color:#fff}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{position:fixed;background:rgba(8,22,34,.78);border:1px solid rgba(255,220,150,.45);border-radius:14px;backdrop-filter:blur(6px);box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#hud{top:14px;left:14px;padding:12px 16px;min-width:230px}
+#hud h1{font-size:20px;letter-spacing:3px;color:#ffe3a3}#hud .sub{font-size:11px;letter-spacing:2px;color:#bfe3ff;margin:2px 0 9px}
+.bar{height:10px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;border-radius:99px;transition:width .2s}
+#hp i{background:linear-gradient(90deg,#ff5d73,#ffb36b)}#st i{background:linear-gradient(90deg,#53e0b0,#b8ff9e)}
+.row{display:flex;justify-content:space-between;font-size:13px;color:#eaf6ff;margin-top:5px}
+#quest{top:14px;right:14px;padding:12px 16px;width:270px}#quest h2{font-size:13px;letter-spacing:2px;color:#ffe3a3;margin-bottom:6px}#quest p{font-size:14px;line-height:1.45;color:#eaf6ff}
+#map{position:fixed;right:14px;bottom:14px;width:150px;height:150px;border-radius:14px;border:1px solid rgba(255,220,150,.5);background:#0a2a3f}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);padding:10px 18px;border-radius:99px;background:rgba(8,22,34,.85);border:1px solid rgba(255,220,150,.5);font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#dialog{left:50%;bottom:22px;transform:translateX(-50%);width:min(620px,92vw);padding:16px 20px;display:none}#dialog b{color:#ffe3a3;letter-spacing:1px}#dialog p{margin-top:5px;line-height:1.5;font-size:16px}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,rgba(38,110,140,.88),rgba(4,14,24,.96) 70%);z-index:5;text-align:center;padding:20px}
+.card{max-width:680px}.card .kicker{letter-spacing:5px;font-size:12px;color:#9fd8ff}.card h1{font-size:clamp(44px,9vw,84px);letter-spacing:8px;color:#ffe3a3;text-shadow:0 4px 30px rgba(255,190,80,.35);margin:8px 0}
+.card h3{font-weight:normal;letter-spacing:3px;color:#dff2ff;margin-bottom:18px}.card p{line-height:1.65;color:#eaf6ff;font-size:16px}
+.keys{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:20px 0}.keys span{border:1px solid rgba(255,255,255,.35);border-bottom-width:3px;border-radius:8px;padding:6px 11px;font-size:13px;background:rgba(255,255,255,.07)}
+button{font-family:inherit;font-size:18px;letter-spacing:2px;padding:14px 38px;border:0;border-radius:99px;cursor:pointer;color:#231603;background:linear-gradient(180deg,#ffe9ae,#ffb84d);box-shadow:0 8px 24px rgba(255,170,60,.35)}button:hover{filter:brightness(1.07)}
+.touch{position:fixed;bottom:22px;z-index:4;display:none;gap:10px}.touch button{width:62px;height:62px;padding:0;border-radius:50%;font-size:12px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);box-shadow:none}
+#btns{right:178px}#stick{left:22px;width:110px;height:110px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08)}#nub{position:absolute;left:35px;top:35px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.45)}
+@media(pointer:coarse){.touch{display:flex}#map{width:104px;height:104px}#btns{right:130px}#quest{width:210px}#hud{min-width:190px}}
+@media(max-width:640px){#quest{display:none}#hud{transform:scale(.88);transform-origin:top left}}
+</style></head><body>
+<canvas id="game"></canvas>
+<div id="hud" class="panel"><h1>AETHERIA</h1><div class="sub">THE SHATTERED ISLES</div>
+<div class="bar" id="hp"><i style="width:100%"></i></div><div class="bar" id="st"><i style="width:100%"></i></div>
+<div class="row"><span>✦ Star Shards <b id="shards">0 / 12</b></span><span>◈ <b id="coins">0</b></span></div>
+<div class="row"><span id="clock">☀ Morning</span><span id="score">Score 0</span></div></div>
+<div id="quest" class="panel"><h2>◆ CURRENT QUEST</h2><p id="questText">Speak with Elder Mira in the village, then gather 12 Star Shards scattered across the isles.</p></div>
+<canvas id="map" width="150" height="150"></canvas>
+<div id="toast"></div>
+<div id="dialog" class="panel"><b id="dName"></b><p id="dText"></p></div>
+<div id="stick" class="touch"><div id="nub"></div></div>
+<div id="btns" class="touch"><button id="bTalk">TALK</button><button id="bDash">DASH</button><button id="bAtk">ATK</button></div>
+<div id="overlay"><div class="card"><div class="kicker">AN OPEN-WORLD ADVENTURE IN ONE FILE</div><h1>AETHERIA</h1><h3>THE SHATTERED ISLES</h3>
+<p>The Starheart shattered over a drowned archipelago. Roam freely — sail your feet across beaches, pine forests and crystal highlands, help the islanders, outwit the slimes, and wake the Guardian at the ancient shrine.</p>
+<div class="keys"><span>WASD / ←↑↓→ Move</span><span>SPACE / Click Attack</span><span>SHIFT Dash</span><span>E Talk / Interact</span><span>M Mute</span><span>P Pause</span></div>
+<button id="start">BEGIN THE VOYAGE</button><p id="endText" style="margin-top:16px;color:#ffe3a3"></p></div></div>
+<script>
+'use strict';
+const cv=document.getElementById('game'),ctx=cv.getContext('2d'),map=document.getElementById('map'),mctx=map.getContext('2d');
+let W,H,DPR;function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
+// deterministic RNG so every voyage is the same hand-tuned world
+let seed=20261224;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+const T=44,N=170,world=[]; // 0 water 1 sand 2 grass 3 forest 4 rock
+function noise(x,y){return Math.sin(x*.11+Math.sin(y*.07)*2.1)*.5+Math.cos(y*.09+Math.sin(x*.05)*1.7)*.5}
+for(let y=0;y<N;y++){world[y]=[];for(let x=0;x<N;x++){const d=Math.hypot(x-N/2,y-N/2)/(N/2);let v=noise(x,y)+.55-d*1.25+(rnd()-.5)*.12;
+ world[y][x]=v<-.08?0:v<.05?1:v<.42?2:v<.72?3:4}}
+const tileAt=(x,y)=>{const tx=Math.floor(x/T),ty=Math.floor(y/T);return(tx<0||ty<0||tx>=N||ty>=N)?0:world[ty][tx]};
+const solid=(x,y)=>{const t=tileAt(x,y);return t===0||t===4};
+function landSpot(minD,maxD){for(let i=0;i<4000;i++){const x=(8+rnd()*(N-16))*T,y=(8+rnd()*(N-16))*T,d=Math.hypot(x-N*T/2,y-N*T/2);
+ if(d>minD&&d<maxD&&tileAt(x,y)>=2&&tileAt(x,y)<=3)return{x,y}}return{x:N*T/2,y:N*T/2}}
+const village={x:N*T/2,y:N*T/2};for(let y=-4;y<=4;y++)for(let x=-5;x<=5;x++)world[N/2+y][N/2+x]=2;
+const shrine=landSpot(2400,3400);
+const trees=[],rocks=[],flowers=[];
+for(let i=0;i<2600;i++){const x=rnd()*N*T,y=rnd()*N*T,t=tileAt(x,y);if(t===3&&rnd()<.8)trees.push({x,y,s:.8+rnd()*.7,c:rnd()});
+ else if(t===2&&rnd()<.25)flowers.push({x,y,c:['#ffd166','#ff8fab','#c3a6ff','#fff'][i%4]});else if(t===4&&rnd()<.3)rocks.push({x,y,s:.6+rnd()})}
+trees.sort((a,b)=>a.y-b.y);
+const houses=[[-150,-90],[130,-110],[-40,150],[180,90],[-210,60]].map(([dx,dy])=>({x:village.x+dx,y:village.y+dy,w:92,h:74,hue:['#e07a5f','#f2cc8f','#81b29a','#e07a5f','#f4f1de'][Math.floor(rnd()*5)]}));
+const npcs=[
+ {name:'Elder Mira',x:village.x,y:village.y-40,color:'#c3a6ff',lines:["The Starheart fell in twelve pieces, child. Gather every Star Shard, then bring them to the shrine — follow the golden beacon.","Slimes fear a swift blade. Dash through danger, and eat the red berries to mend your wounds."]},
+ {name:'Finn the Fisher',x:village.x-190,y:village.y+130,color:'#7fd1ff',lines:["Best shards wash up far from shore, where the pines grow thick and the slimes grow bold.","Mind the deep water. Even heroes can't swim in armour."]},
+ {name:'Wren the Smith',x:village.x+200,y:village.y-20,color:'#ffb36b',lines:["Your blade sings when you swing it true. Strike slimes twice — thrice for the big brutes.","Coins hide in broken slimes. Spend them on glory; it's the only shop we have."]}];
+const shards=[];for(let i=0;i<12;i++){const p=landSpot(500+i*190,1500+i*190);shards.push({...p,got:false,ph:rnd()*6})}
+const berries=[];for(let i=0;i<26;i++){const p=landSpot(300,3600);berries.push({...p,got:false})}
+let slimes=[];function spawnSlimes(){slimes=[];for(let i=0;i<42;i++){const p=landSpot(650,3600);const big=rnd()<.18;
+ slimes.push({x:p.x,y:p.y,hp:big?3:2,big,r:big?26:17,vx:0,vy:0,ph:rnd()*6,hurt:0})}}spawnSlimes();
+const P={x:village.x,y:village.y+70,r:16,hp:100,maxhp:100,st:100,face:1,atk:0,atkCd:0,dash:0,inv:0,coins:0,shards:0,score:0};
+let state='title',time=0,dayT=.32,muted=false,boss=null,won=false,talked=false,shake=0;
+const keys={},joy={x:0,y:0,on:false};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown'].includes(e.key.toLowerCase()))e.preventDefault();
+ if(e.key.toLowerCase()==='m')muted=!muted;if(e.key.toLowerCase()==='p'&&state!=='title')state=state==='play'?'pause':'play';
+ if(e.key.toLowerCase()==='e')interact();if(e.key===' ')attack()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+cv.addEventListener('pointerdown',e=>{if(state==='play'){P.face=e.clientX>W/2?1:-1;attack()}});
+let AC=null;function tone(f,d=.12,type='sine',g=.05){if(muted)return;try{AC=AC||new(window.AudioContext||webkitAudioContext)();
+ const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);
+ v.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const toastEl=document.getElementById('toast');let toastT=0;
+function toast(s){toastEl.textContent=s;toastEl.style.opacity=1;toastT=2.6}
+function quest(s){document.getElementById('questText').textContent=s}
+function attack(){if(state!=='play'||P.atkCd>0)return;P.atk=.22;P.atkCd=.34;tone(520,.08,'triangle',.04);
+ const hit=e=>{const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<78+e.r&&(e.x-P.x)*P.face>-30){e.hp--;e.hurt=.25;e.vx=(e.x-P.x)/d*260;e.vy=(e.y-P.y)/d*260;tone(180,.1,'square',.05);shake=Math.max(shake,3);
+  if(e.hp<=0&&e!==boss){P.coins+=e.big?5:2;P.score+=e.big?150:60;burst(e.x,e.y,'#8ef0b2',16);toast(e.big?'Brute slime felled! +5 ◈':'Slime popped! +2 ◈')}}};
+ slimes.forEach(hit);if(boss)hit(boss);slimes=slimes.filter(s=>s.hp>0);
+ if(boss&&boss.hp<=0&&!won){won=true;P.score+=1000+Math.max(0,600-Math.floor(time));burst(boss.x,boss.y,'#ffe3a3',70);tone(880,.5,'sine',.07);
+  setTimeout(()=>endGame(true),1400)}}
+const parts=[];function burst(x,y,c,n){for(let i=0;i<n;i++){const a=rnd()*6.28,s=40+rnd()*180;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.7,c})}}
+function interact(){if(state!=='play')return;const n=npcs.find(n=>Math.hypot(n.x-P.x,n.y-P.y)<64);
+ const d=document.getElementById('dialog');
+ if(n){document.getElementById('dName').textContent=n.name;document.getElementById('dText').textContent=n.lines[talked&&n.name==='Elder Mira'?1:Math.floor(rnd()*n.lines.length)];
+  d.style.display='block';tone(660,.1);if(n.name==='Elder Mira'&&!talked){talked=true;P.score+=50;quest('Gather the 12 Star Shards (✦ on your map). Berries heal; slimes drop coins.')}setTimeout(()=>d.style.display='none',4200);return}
+ if(Math.hypot(shrine.x-P.x,shrine.y-P.y)<90){if(P.shards<12)toast(`The shrine sleeps… ${12-P.shards} shard(s) still missing.`);
+  else if(!boss){boss={x:shrine.x,y:shrine.y-90,hp:14,r:44,vx:0,vy:0,ph:0,hurt:0};quest('Defeat the Starheart Guardian! Dash (SHIFT) through its charges.');toast('⚔ The Guardian wakes!');tone(110,.6,'sawtooth',.06);shake=10}}}
+function endGame(win){state='title';document.getElementById('overlay').style.display='flex';
+ document.querySelector('#start').textContent=win?'VOYAGE AGAIN':'TRY AGAIN';
+ document.getElementById('endText').textContent=win?`✦ The Starheart is whole again! Time ${Math.floor(time/60)}:${String(Math.floor(time%60)).padStart(2,'0')} · Score ${P.score} · Coins ${P.coins}`:`The isles claim another hero… Score ${P.score}. The shards await your return.`}
+function reset(){Object.assign(P,{x:village.x,y:village.y+70,hp:100,st:100,coins:0,shards:0,score:0,inv:0});
+ shards.forEach(s=>s.got=false);berries.forEach(b=>b.got=false);spawnSlimes();boss=null;won=false;talked=false;time=0;
+ quest('Speak with Elder Mira in the village, then gather 12 Star Shards scattered across the isles.')}
+document.getElementById('start').onclick=()=>{reset();state='play';document.getElementById('overlay').style.display='none';tone(523,.15);setTimeout(()=>tone(784,.2),120);toast('Welcome to Aetheria — press E to talk')};
+// touch controls
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');
+stick.addEventListener('pointermove',e=>{const r=stick.getBoundingClientRect();let dx=e.clientX-r.left-55,dy=e.clientY-r.top-55;
+ const m=Math.hypot(dx,dy);if(m>38){dx*=38/m;dy*=38/m}joy.x=dx/38;joy.y=dy/38;joy.on=true;nub.style.left=35+dx+'px';nub.style.top=35+dy+'px'});
+const joyEnd=()=>{joy.x=joy.y=0;joy.on=false;nub.style.left='35px';nub.style.top='35px'};
+stick.addEventListener('pointerup',joyEnd);stick.addEventListener('pointercancel',joyEnd);
+document.getElementById('bAtk').onclick=attack;document.getElementById('bTalk').onclick=interact;
+document.getElementById('bDash').onclick=()=>keys['shift']=true,setTimeout(()=>keys['shift']=false,160);
+function move(e,dx,dy){if(!solid(e.x+dx,e.y)&&!houses.some(h=>Math.abs(e.x+dx-h.x)<h.w/2&&Math.abs(e.y-h.y)<h.h/2))e.x+=dx;
+ if(!solid(e.x,e.y+dy)&&!houses.some(h=>Math.abs(e.x-h.x)<h.w/2&&Math.abs(e.y+dy-h.y)<h.h/2))e.y+=dy}
+let last=performance.now();
+function frame(now){requestAnimationFrame(frame);let dt=Math.min(.033,(now-last)/1000);last=now;
+ if(state==='play'){time+=dt;dayT=(dayT+dt/240)%1;update(dt)}draw()}
+requestAnimationFrame(frame);
+function update(dt){
+ let dx=(keys['d']||keys['arrowright']?1:0)-(keys['a']||keys['arrowleft']?1:0)+joy.x;
+ let dy=(keys['s']||keys['arrowdown']?1:0)-(keys['w']||keys['arrowup']?1:0)+joy.y;
+ const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}if(dx)P.face=dx>0?1:-1;
+ const dashing=(keys['shift'])&&P.st>2&&m>.1;P.st=Math.max(0,Math.min(100,P.st+(dashing?-42:20)*dt));
+ const sp=dashing?430:225;move(P,dx*sp*dt,dy*sp*dt);if(dashing&&m>.1)parts.push({x:P.x,y:P.y+12,vx:-dx*60,vy:20,life:.35,c:'#bfe3ff'});
+ P.atk=Math.max(0,P.atk-dt);P.atkCd=Math.max(0,P.atkCd-dt);P.inv=Math.max(0,P.inv-dt);shake=Math.max(0,shake-dt*22);
+ if(toastT>0&&(toastT-=dt)<=0)toastEl.style.opacity=0;
+ const foe=e=>{const d=Math.hypot(P.x-e.x,P.y-e.y),aggro=e===boss?900:330;
+  if(d<aggro&&d>e.r+14){const s=(e===boss?128:e.big?82:112)*dt;move(e,(P.x-e.x)/d*s+e.vx*dt,(P.y-e.y)/d*s+e.vy*dt)}
+  else move(e,e.vx*dt,e.vy*dt);e.vx*=.86;e.vy*=.86;e.hurt=Math.max(0,e.hurt-dt);
+  if(d<e.r+P.r&&P.inv<=0){P.hp-=e===boss?18:e.big?14:9;P.inv=.9;shake=7;tone(120,.18,'sawtooth',.06);burst(P.x,P.y,'#ff8fab',10);
+   if(P.hp<=0){P.hp=0;endGame(false)}}};
+ slimes.forEach(foe);if(boss&&boss.hp>0)foe(boss);
+ shards.forEach(s=>{if(!s.got&&Math.hypot(s.x-P.x,s.y-P.y)<36){s.got=true;P.shards++;P.score+=200;burst(s.x,s.y,'#ffe3a3',26);tone(990,.25);setTimeout(()=>tone(1320,.3),90);
+  toast(`✦ Star Shard ${P.shards} / 12`);if(P.shards===12)quest('All 12 shards gathered! Follow the golden beacon to the shrine and press E.')}});
+ berries.forEach(b=>{if(!b.got&&Math.hypot(b.x-P.x,b.y-P.y)<30&&P.hp<P.maxhp){b.got=true;P.hp=Math.min(P.maxhp,P.hp+26);toast('🍒 Berries restore 26 HP');tone(740,.15)}});
+ parts.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;p.life-=dt});for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
+ document.querySelector('#hp i').style.width=P.hp+'%';document.querySelector('#st i').style.width=P.st+'%';
+ document.getElementById('shards').textContent=P.shards+' / 12';document.getElementById('coins').textContent=P.coins;
+ document.getElementById('score').textContent='Score '+P.score;
+ document.getElementById('clock').textContent=dayT<.25?'🌅 Dawn':dayT<.5?'☀ Day':dayT<.68?'🌇 Dusk':'🌙 Night';
+}
+const TILEC=['#14507a','#ecd9a0','#69b96a','#3e8e52','#8d99ae'];
+function draw(){const camX=P.x-W/2+(shake?(rnd()-.5)*shake:0),camY=P.y-H/2+(shake?(rnd()-.5)*shake:0);
+ ctx.fillStyle='#14507a';ctx.fillRect(0,0,W,H);
+ const x0=Math.max(0,Math.floor(camX/T)),x1=Math.min(N-1,Math.ceil((camX+W)/T)),y0=Math.max(0,Math.floor(camY/T)),y1=Math.min(N-1,Math.ceil((camY+H)/T));
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const t=world[y][x];ctx.fillStyle=TILEC[t];
+  if(t===0)ctx.fillStyle=(x+y)%2?'#15567f':'#124a72';if(t===2&&(x*7+y*13)%5===0)ctx.fillStyle='#74c46f';
+  ctx.fillRect(x*T-camX,y*T-camY,T+1,T+1);
+  if(t===0&&(x*3+y*11)%9===0){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.beginPath();const wx=x*T-camX+8,wy=y*T-camY+22+Math.sin(time*2+x)*2;ctx.moveTo(wx,wy);ctx.quadraticCurveTo(wx+10,wy-5,wx+22,wy);ctx.stroke()}}
+ const sx=shrine.x-camX,sy=shrine.y-camY;
+ if(P.shards===12&&!boss){const g=ctx.createLinearGradient(sx,sy-420,sx,sy);g.addColorStop(0,'rgba(255,220,130,0)');g.addColorStop(1,'rgba(255,220,130,.55)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(sx-16,sy);ctx.lineTo(sx,sy-420);ctx.lineTo(sx+16,sy);ctx.fill()}
+ ctx.fillStyle='#cfd8e3';[-52,-18,18,52].forEach((dx,i)=>ctx.fillRect(sx+dx-9,sy-58-(i%2)*16,18,66+(i%2)*16));
+ ctx.fillStyle='#ffe3a3';ctx.beginPath();ctx.arc(sx,sy-72+Math.sin(time*2)*4,11,0,7);ctx.fill();
+ flowers.forEach(f=>{const x=f.x-camX,y=f.y-camY;if(x<-10||y<-10||x>W+10||y>H+10)return;ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()});
+ houses.forEach(h=>{const x=h.x-camX,y=h.y-camY;ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(x-h.w/2+5,y+8,h.w,h.h);
+  ctx.fillStyle='#f7ead2';ctx.fillRect(x-h.w/2,y-h.h/2,h.w,h.h);ctx.fillStyle=h.hue;ctx.beginPath();
+  ctx.moveTo(x-h.w/2-8,y-h.h/2);ctx.lineTo(x,y-h.h/2-42);ctx.lineTo(x+h.w/2+8,y-h.h/2);ctx.fill();
+  ctx.fillStyle='#6b4226';ctx.fillRect(x-11,y+6,22,31);ctx.fillStyle='#ffe9a8';ctx.fillRect(x-32,y-16,16,16);ctx.fillRect(x+17,y-16,16,16)});
+ berries.forEach(b=>{if(b.got)return;const x=b.x-camX,y=b.y-camY;ctx.fillStyle='#2f7d46';ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.fill();
+  ctx.fillStyle='#ff4d6d';[[-6,-3],[5,-6],[0,5]].forEach(([dx,dy])=>{ctx.beginPath();ctx.arc(x+dx,y+dy,4,0,7);ctx.fill()})});
+ shards.forEach(s=>{if(s.got)return;const x=s.x-camX,y=s.y-camY+Math.sin(time*3+s.ph)*5;ctx.save();ctx.translate(x,y);ctx.rotate(Math.sin(time*2+s.ph)*.25);
+  ctx.shadowColor='#ffd166';ctx.shadowBlur=18;ctx.fillStyle='#ffe3a3';ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(6,-5);ctx.lineTo(17,0);ctx.lineTo(6,5);ctx.lineTo(0,17);ctx.lineTo(-6,5);ctx.lineTo(-17,0);ctx.lineTo(-6,-5);ctx.fill();ctx.restore()});
+ const drawSlime=e=>{const x=e.x-camX,y=e.y-camY+Math.abs(Math.sin(time*6+e.ph))*-6;if(x<-70||y<-70||x>W+70||y>H+70)return;
+  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(x,y+e.r*.8,e.r,e.r*.35,0,0,7);ctx.fill();
+  ctx.fillStyle=e.hurt>0?'#fff':e===boss?'#b388ff':'#57d977';ctx.beginPath();ctx.ellipse(x,y,e.r,e.r*.82,0,Math.PI,0);ctx.lineTo(x+e.r,y+e.r*.7);ctx.quadraticCurveTo(x,y+e.r,x-e.r,y+e.r*.7);ctx.fill();
+  ctx.fillStyle='#123';ctx.beginPath();ctx.arc(x-e.r*.35,y-e.r*.15,3.4,0,7);ctx.arc(x+e.r*.35,y-e.r*.15,3.4,0,7);ctx.fill();
+  if(e===boss){ctx.fillStyle='#ffe3a3';ctx.beginPath();ctx.moveTo(x-18,y-e.r*.75);ctx.lineTo(x-10,y-e.r*1.25);ctx.lineTo(x,y-e.r*.8);ctx.lineTo(x+10,y-e.r*1.25);ctx.lineTo(x+18,y-e.r*.75);ctx.fill();
+   ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(x-46,y-e.r-34,92,9);ctx.fillStyle='#ff5d73';ctx.fillRect(x-46,y-e.r-34,92*Math.max(0,e.hp/14),9)}};
+ slimes.forEach(drawSlime);if(boss&&boss.hp>0)drawSlime(boss);
+ trees.forEach(t=>{const x=t.x-camX,y=t.y-camY;if(x<-60||y<-90||x>W+60||y>H+60)return;
+  ctx.fillStyle='#6b4226';ctx.fillRect(x-4,y-8,8,20);ctx.fillStyle=t.c<.5?'#1f6f43':'#2a8a55';
+  ctx.beginPath();ctx.moveTo(x,y-62*t.s);ctx.lineTo(x+24*t.s,y-6);ctx.lineTo(x-24*t.s,y-6);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.14)';ctx.beginPath();ctx.moveTo(x,y-62*t.s);ctx.lineTo(x+13*t.s,y-24*t.s);ctx.lineTo(x-13*t.s,y-24*t.s);ctx.fill()});
+ npcs.forEach(n=>{const x=n.x-camX,y=n.y-camY+Math.sin(time*2+n.x)*2;ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(x,y+20,15,5,0,0,7);ctx.fill();
+  ctx.fillStyle=n.color;ctx.beginPath();ctx.moveTo(x-13,y+20);ctx.lineTo(x,y-12);ctx.lineTo(x+13,y+20);ctx.fill();
+  ctx.fillStyle='#ffd9b3';ctx.beginPath();ctx.arc(x,y-18,10,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='12px Georgia';ctx.textAlign='center';ctx.fillText(n.name,x,y-38);
+  if(Math.hypot(n.x-P.x,n.y-P.y)<64)ctx.fillText('[ E ] Talk',x,y-54)});
+ // hero
+ const px=P.x-camX,py=P.y-camY;ctx.save();if(P.inv>0&&Math.floor(time*14)%2)ctx.globalAlpha=.45;
+ ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(px,py+20,16,6,0,0,7);ctx.fill();
+ ctx.fillStyle='#315fa8';ctx.beginPath();ctx.moveTo(px-13,py+20);ctx.lineTo(px,py-12);ctx.lineTo(px+13,py+20);ctx.fill();
+ ctx.fillStyle='#ffd9b3';ctx.beginPath();ctx.arc(px,py-18,10.5,0,7);ctx.fill();
+ ctx.fillStyle='#5b3a1e';ctx.beginPath();ctx.arc(px,py-22,10.5,Math.PI,0);ctx.fill();
+ ctx.strokeStyle='#e8f2ff';ctx.lineWidth=4;ctx.lineCap='round';const sw=P.atk>0?1-P.atk/.22:0;
+ const ang=P.face>0?-1.1+sw*2.2:Math.PI+1.1-sw*2.2;
+ ctx.beginPath();ctx.moveTo(px+P.face*10,py+2);ctx.lineTo(px+P.face*10+Math.cos(ang)*34,py+2+Math.sin(ang)*34);ctx.stroke();
+ if(P.atk>0){ctx.strokeStyle='rgba(190,230,255,.65)';ctx.lineWidth=9;ctx.beginPath();ctx.arc(px,py,P.face>0?-.9:Math.PI-.9,P.face>0?.9:Math.PI+.9);ctx.stroke()}
+ ctx.restore();
+ parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x-camX,p.y-camY,3.4,0,7);ctx.fill()});ctx.globalAlpha=1;
+ // day / night tint + vignette
+ const night=dayT<.2?.28:dayT>.72?.42:dayT>.6?.18:0;
+ if(night){ctx.fillStyle=`rgba(10,16,52,${night})`;ctx.fillRect(0,0,W,H);
+  const g=ctx.createRadialGradient(px,py,30,px,py,240);g.addColorStop(0,'rgba(255,210,120,.20)');g.addColorStop(1,'rgba(255,210,120,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+ const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);
+ vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.32)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+ if(state==='pause'){ctx.fillStyle='rgba(4,14,24,.55)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#ffe3a3';ctx.font='42px Georgia';ctx.textAlign='center';ctx.fillText('PAUSED — press P',W/2,H/2)}
+ drawMap();
+}
+function drawMap(){const s=150/N;mctx.clearRect(0,0,150,150);
+ for(let y=0;y<N;y+=2)for(let x=0;x<N;x+=2){mctx.fillStyle=TILEC[world[y][x]];mctx.fillRect(x*s,y*s,s*2+1,s*2+1)}
+ mctx.fillStyle='#ffe3a3';shards.forEach(sh=>{if(!sh.got)mctx.fillRect(sh.x/T*s-2,sh.y/T*s-2,4,4)});
+ mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(shrine.x/T*s,shrine.y/T*s,4,0,7);mctx.fill();
+ mctx.fillStyle='#ff5d73';mctx.strokeStyle='#fff';mctx.beginPath();mctx.arc(P.x/T*s,P.y/T*s,4.5,0,7);mctx.fill();mctx.stroke()}
+// Screenshot modes for the entry dossier: ?shot=start|play|shrine|night
+const shot=new URLSearchParams(location.search).get('shot');
+if(shot&&shot!=='start'){reset();state='play';document.getElementById('overlay').style.display='none';
+ if(shot==='play'){P.x=village.x+260;P.y=village.y-180;P.shards=5;P.coins=14;P.score=1250;shards.slice(0,5).forEach(s=>s.got=true);dayT=.38}
+ if(shot==='shrine'){P.x=shrine.x;P.y=shrine.y+120;P.shards=12;P.coins=32;P.score=3400;shards.forEach(s=>s.got=true);dayT=.62;
+  quest('All 12 shards gathered! Follow the golden beacon to the shrine and press E.')}
+ if(shot==='night'){P.x=village.x-120;P.y=village.y+160;P.shards=8;P.coins=21;P.score=2100;shards.slice(0,8).forEach(s=>s.got=true);dayT=.82}}
+</script></body></html>
